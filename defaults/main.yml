@@ -10,6 +10,13 @@ alpine_glibc_shim_generate_locale:
   enabled: false
   i: en_US
   f: UTF-8
+# sgerrand only: also install a glibc linked libgcc_s.so.1 (from Debian's libgcc-s1)
+# for Rust and C++ binaries that load it
+alpine_glibc_shim_libgcc_s: false
+alpine_glibc_shim_libgcc_s_mirror: https://deb.debian.org/debian/pool/main/g/gcc-12
+alpine_glibc_shim_libgcc_s_deb: libgcc-s1_12.2.0-14+deb12u1_amd64.deb
+# SHA256 of that Filename in https://deb.debian.org/debian/dists/bookworm/main/binary-amd64/Packages.xz
+alpine_glibc_shim_libgcc_s_checksum: sha256:3016e62cb4b7cd8038822870601f5ed131befe942774d0f745622cc77d8a88f7
 alpine_glibc_shim_checksums:
   '2.26-r0':
     # https://github.com/sgerrand/alpine-pkg-glibc/releases/download/2.26-r0/glibc-2.26-r0.apk

@@ -30,6 +30,27 @@
   ansible.builtin.command: apk add --no-cache {{ alpine_glibc_shim_tmpdir }}/{{ item }}-{{ alpine_glibc_shim_ver }}.apk
   changed_when: false
 
+- name: Mkdir /lib64
+  become: true
+  become_user: root
+  ansible.builtin.file:
+    path: /lib64
+    state: directory
+    mode: '755'
+
+# current Alpine releases no longer ship /lib64, and glibc binaries hardcode this loader path
+- name: Linking /lib64/ld-linux-x86-64.so.2 to the glibc loader
+  become: true
+  become_user: root
+  ansible.builtin.file:
+    src: /usr/glibc-compat/lib/ld-linux-x86-64.so.2
+    dest: /lib64/ld-linux-x86-64.so.2
+    state: link
+
+- name: Install a glibc linked libgcc_s
+  when: alpine_glibc_shim_libgcc_s | bool
+  ansible.builtin.include_tasks: libgcc_s.yml
+
 - name: Fix locales...
   become: true
   become_user: root
