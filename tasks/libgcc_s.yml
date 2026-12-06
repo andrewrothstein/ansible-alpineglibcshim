@@ -1,0 +1,58 @@
+---
+# Alpine's libgcc is linked against musl; Rust and C++ glibc binaries need one linked against glibc
+- name: Install dpkg to unpack {{ alpine_glibc_shim_libgcc_s_deb }}
+  become: true
+  become_user: root
+  ansible.builtin.command: apk add --no-cache --virtual=.libgcc-s-dependencies dpkg
+  changed_when: false
+
+- name: Downloading {{ alpine_glibc_shim_libgcc_s_url }}
+  become: true
+  become_user: root
+  ansible.builtin.get_url:
+    url: '{{ alpine_glibc_shim_libgcc_s_url }}'
+    dest: '{{ alpine_glibc_shim_tmpdir }}/{{ alpine_glibc_shim_libgcc_s_deb }}'
+    checksum: '{{ alpine_glibc_shim_libgcc_s_checksum }}'
+    mode: '644'
+
+- name: Mkdir {{ alpine_glibc_shim_libgcc_s_unpack_dir }}
+  become: true
+  become_user: root
+  ansible.builtin.file:
+    path: '{{ alpine_glibc_shim_libgcc_s_unpack_dir }}'
+    state: directory
+    mode: '755'
+
+- name: Unpacking {{ alpine_glibc_shim_libgcc_s_deb }}
+  become: true
+  become_user: root
+  ansible.builtin.command: >-
+    dpkg-deb -x
+    {{ alpine_glibc_shim_tmpdir }}/{{ alpine_glibc_shim_libgcc_s_deb }}
+    {{ alpine_glibc_shim_libgcc_s_unpack_dir }}
+  changed_when: false
+
+- name: Installing libgcc_s.so.1 into /usr/glibc-compat/lib
+  become: true
+  become_user: root
+  ansible.builtin.copy:
+    remote_src: true
+    src: '{{ alpine_glibc_shim_libgcc_s_unpack_dir }}/lib/x86_64-linux-gnu/libgcc_s.so.1'
+    dest: /usr/glibc-compat/lib/libgcc_s.so.1
+    mode: '644'
+
+- name: Cleaning up {{ alpine_glibc_shim_libgcc_s_deb }}
+  become: true
+  become_user: root
+  with_items:
+    - '{{ alpine_glibc_shim_tmpdir }}/{{ alpine_glibc_shim_libgcc_s_deb }}'
+    - '{{ alpine_glibc_shim_libgcc_s_unpack_dir }}'
+  ansible.builtin.file:
+    path: '{{ item }}'
+    state: absent
+
+- name: Removing dpkg
+  become: true
+  become_user: root
+  ansible.builtin.command: apk del .libgcc-s-dependencies
+  changed_when: false
